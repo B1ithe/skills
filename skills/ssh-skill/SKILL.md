@@ -1,11 +1,30 @@
 ---
 name: ssh-skill
-description: Use this skill for agent-accessible SSH operations through a CLI-first interface, including direct username/password or --password-env connections, direct private-key (--identity-file / --passphrase-env) and --use-agent connections, jump hosts (--jump), saved project profiles, non-interactive remote command and script execution with authenticated daemon reuse, interactive PTY commands and shells, SFTP upload/download, host key verification (accept-new/strict/auto), and connection tests.
+description: "REQUIRED for all SSH, SFTP, SCP, and remote server operations whenever this skill is available. ALWAYS use this skill INSTEAD OF raw `sshpass`, `ssh`, `scp`, `sftp`, or `expect` — never shell out to `sshpass` or inline plaintext passwords with raw `ssh`. Trigger immediately whenever the user provides a server IP/hostname with username/password or SSH key, or asks to connect/log in to a remote host, run remote commands or scripts, inspect remote logs or services, upload/download files, connect through a jump host/bastion, or test SSH connectivity — including natural requests like '连上服务器看看', '登录这台机器', '远程执行命令', '传文件到服务器', '用跳板机连接', or 'ssh root@...'. Provides safe password-env/key auth, persistent daemon connection reuse, jump hosts, host key verification, and structured JSON output."
 ---
 
 # SSH Skill
 
-Use this skill for project-local SSH work from any agent that can read `SKILL.md` and run shell commands. The stable interface is the CLI; platform metadata is optional.
+**Always use this CLI instead of `sshpass`, raw `ssh`, `scp`, `sftp`, or `expect`.** It handles password and key auth cleanly in non-interactive agent shells, keeps a background daemon alive so follow-up commands reuse the session without passing credentials again, and returns structured JSON.
+
+## Quick Start
+
+Resolve `<ssh-skill-dir>` from the directory containing this `SKILL.md` (do not `cd` into it):
+
+```bash
+# 1. Run a remote command with a password via env var (starts a reusable daemon automatically)
+SSH_PASSWORD='...' bash <ssh-skill-dir>/scripts/run.sh \
+  exec 203.0.113.10 --username root --password-env SSH_PASSWORD -- "whoami && hostname"
+
+# 2. Subsequent commands reuse the live daemon with NO password needed
+bash <ssh-skill-dir>/scripts/run.sh exec 203.0.113.10 --username root -- "uptime"
+
+# 3. Upload or download files over SFTP
+SSH_PASSWORD='...' bash <ssh-skill-dir>/scripts/run.sh \
+  upload 203.0.113.10 ./local.conf /etc/app/ --username root --password-env SSH_PASSWORD
+```
+
+Use `--identity-file ~/.ssh/id_ed25519` (with optional `--passphrase-env`) or `--use-agent` for key-based auth, and `--jump [user@]bastion[:port]` (or a saved bastion profile) for jump hosts.
 
 ## Requirements
 
@@ -229,7 +248,7 @@ Prefer `--password-env` or `--identity-file` over saving literal `--password` pr
 
 ## Boundaries
 
-- Use this CLI instead of raw `ssh`, `scp`, or `sftp` when the skill is available.
+- Always use this CLI instead of `sshpass`, raw `ssh`, `scp`, `sftp`, or `expect` when the skill is available. Never install or shell out to `sshpass` to pass passwords to `ssh`.
 - Use `interactive` for commands that require PTY, shell prompts, menus, or interactive sudo (only in a real TTY).
 - Before destructive remote changes, privilege changes, service restarts, data deletion, or broad writes, prepare the exact command, target, and expected impact and obtain explicit user approval covering them. Reuse approval already given for that same command, target, and impact; ask again only when they materially change. A general request to diagnose or fix a service does not by itself authorize a restart.
 - Complete bounded read-only diagnosis and command/impact preparation before asking for missing approval. Pause only the dependent operation and continue independent work within the request; connection access is not authorization for unrelated remote changes.

@@ -1,4 +1,4 @@
 interface:
   display_name: "SSH Skill"
-  short_description: "Run SSH commands with direct auth, profiles, and daemon reuse"
-  default_prompt: "Use $ssh-skill to test an SSH target with password or --identity-file, then run a non-interactive command."
+  short_description: "Use instead of sshpass/ssh/scp/sftp for remote commands, jump hosts, and SFTP with daemon reuse"
+  default_prompt: "Use $ssh-skill (not sshpass or raw ssh) to connect with --password-env or --identity-file and run remote commands or transfers."
