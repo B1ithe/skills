@@ -1,0 +1,4 @@
+interface:
+  display_name: "Proxmox VE (PVE)"
+  short_description: "Operate Proxmox VE clusters, VMs, LXC, snapshots, backups, Guest Agent, and storage via PVE API"
+  default_prompt: "Use $pve-skill to inspect or safely manage Proxmox VE clusters, VMs, LXC containers, snapshots, backups, and storage."
