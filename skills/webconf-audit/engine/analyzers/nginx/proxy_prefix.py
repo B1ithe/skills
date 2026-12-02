@@ -85,7 +85,12 @@ def _authority(url: str) -> str | None:
     except ValueError:
         return None
     if parts.hostname:
-        if parts.port:
-            return f"{parts.hostname}:{parts.port}"
+        try:
+            port = parts.port
+        except ValueError:
+            # template leftovers like :tmpl
+            return parts.hostname
+        if port:
+            return f"{parts.hostname}:{port}"
         return parts.hostname
     return url

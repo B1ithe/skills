@@ -59,16 +59,21 @@ def evaluate(hops: list[HopResult]) -> list[Finding]:
         for origin in apache_hops:
             listen = list(origin.behaviors.get("listen_addrs") or [])
             matched = [s for s in proxy_signals if _targets_origin(s.data.get("upstream_authority"), listen)]
-            if not matched:
-                # User explicitly paired apache, but no proxy_pass authority matched
-                # Listen (e.g. only unix sockets). Skip rather than over-report.
+            # User explicitly put apache in the pipeline. If no proxy_pass authority
+            # matches Listen (named upstreams like gitlab-workhorse are common),
+            # still report: the declared topology is nginx → apache.
+            if matched:
+                route_sigs = matched
+                match_mode = "listen_match"
+            elif len(apache_hops) == 1 and proxy_signals:
+                route_sigs = proxy_signals
+                match_mode = "declared_pair"
+            else:
                 continue
 
-            # One finding per nginx→apache pair (not per location), with evidence
-            # from matching proxy_pass sites (cap snippets).
             evidence: list[Evidence] = []
             routes: list[str] = []
-            for sig in matched[:8]:
+            for sig in route_sigs[:8]:
                 evidence.extend(sig.evidence)
                 loc = (sig.data or {}).get("location")
                 upstream = (sig.data or {}).get("proxy_pass")
@@ -84,11 +89,12 @@ def evaluate(hops: list[HopResult]) -> list[Finding]:
                     based_on=[pp.SIG_HTTP_PROXY],
                     evidence=evidence[:12],
                     remediation=_REMEDIATION,
-                    confidence="high",
+                    confidence="high" if match_mode == "listen_match" else "medium",
                     affected_versions=list(_AFFECTED_VERSIONS),
                     summary=(
-                        "Differential path mapping when nginx fronts Apache. "
-                        f"Routes: {'; '.join(routes[:5])}"
+                        "Differential path mapping when nginx fronts Apache"
+                        + (" (Listen matched)." if match_mode == "listen_match" else " (declared nginx→apache pair; upstream names may be abstract).")
+                        + f" Routes: {'; '.join(routes[:5])}"
                         + (f" (+{len(routes) - 5} more)" if len(routes) > 5 else "")
                         + (
                             f"; Apache listens {', '.join(listen)}"
